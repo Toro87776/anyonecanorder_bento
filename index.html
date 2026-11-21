@@ -1,0 +1,1695 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <!-- viewport-fit=cover：延伸到瀏海/底部手勢條區域；interactive-widget：Android 鍵盤彈出時縮小版面，讓 dvh 正確 -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
+  <meta name="theme-color" content="#FAF7F2" />
+  <meta name="format-detection" content="telephone=no" />
+  <title>今日團購便當｜精緻手作餐盒點餐</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-cream: #FAF7F2;
+      --bg-card: #FFFFFF;
+      --primary-brown: #8C6239;
+      --primary-brown-dark: #6E4B2A;
+      --primary-soft: #F3EAE0;
+      --text-main: #2C2520;
+      --text-muted: #827870;
+      --border-light: #EAE3D9;
+      --success-green: #3F7A52;
+      --shadow-soft: 0 8px 24px rgba(44, 37, 32, 0.05);
+      --shadow-float: 0 12px 28px rgba(140, 98, 57, 0.28);
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+      /* 左右頁邊距隨螢幕寬度縮放：320px 小手機 14px → 一般手機 20px */
+      --page-x: clamp(14px, 5vw, 20px);
+      /* 視窗高度：不支援 dvh 的舊瀏覽器退回 vh */
+      --vh-full: 100vh;
+    }
+
+    @supports (height: 100dvh) {
+      :root { --vh-full: 100dvh; }
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #EDE8E0;
+      color: var(--text-main);
+      line-height: 1.5;
+      display: flex;
+      justify-content: center;
+      min-height: 100dvh;
+    }
+
+    .app-shell {
+      width: 100%;
+      max-width: 480px;
+      min-height: 100dvh;
+      background-color: var(--bg-cream);
+      position: relative;
+      padding-bottom: calc(96px + var(--safe-bottom));
+      box-shadow: 0 0 40px rgba(0, 0, 0, 0.06);
+    }
+
+    /* 頂部問候與功能按鈕 */
+    .header {
+      padding: 20px 20px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+    }
+
+    .greeting-sub {
+      font-size: 13px;
+      color: var(--text-muted);
+      letter-spacing: 0.4px;
+      margin-bottom: 2px;
+    }
+
+    .greeting-title {
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--text-main);
+      letter-spacing: -0.3px;
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .admin-btn {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-light);
+      color: var(--primary-brown);
+      padding: 8px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.03);
+      transition: transform 0.15s ease;
+    }
+
+    .admin-btn:active {
+      transform: scale(0.95);
+    }
+
+    /* 發起人快速開團引導橫幅 (僅在未帶 ?api= 參數時顯示) */
+    .host-banner {
+      margin: 0 20px 14px;
+      background: linear-gradient(135deg, #F6EDE3 0%, #EFE2D3 100%);
+      border: 1px solid #DFCBB5;
+      border-radius: 18px;
+      padding: 14px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      cursor: pointer;
+    }
+
+    .host-banner-text h3 {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--primary-brown-dark);
+      margin-bottom: 2px;
+    }
+
+    .host-banner-text p {
+      font-size: 12px;
+      color: #6E5D4F;
+    }
+
+    .host-banner-badge {
+      background-color: var(--primary-brown);
+      color: #FFFFFF;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 7px 12px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    /* 搜尋列 */
+    .search-wrap {
+      padding: 0 20px 14px;
+    }
+
+    .search-box {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-light);
+      border-radius: 14px;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .search-box input {
+      border: none;
+      outline: none;
+      background: transparent;
+      width: 100%;
+      font-size: 14px;
+      color: var(--text-main);
+      font-family: inherit;
+    }
+
+    .search-box input::placeholder {
+      color: #B0A79E;
+    }
+
+    /* 水平分類膠囊 */
+    .category-scroll {
+      display: flex;
+      gap: 10px;
+      overflow-x: auto;
+      padding: 4px 20px 16px;
+      scrollbar-width: none;
+    }
+    .category-scroll::-webkit-scrollbar {
+      display: none;
+    }
+
+    .cat-pill {
+      flex: 0 0 auto;
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-light);
+      border-radius: 16px;
+      padding: 10px 14px;
+      min-width: 72px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .cat-pill .cat-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background-color: var(--bg-cream);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+    }
+
+    .cat-pill .cat-name {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .cat-pill.active {
+      background-color: var(--primary-brown);
+      border-color: var(--primary-brown);
+      box-shadow: 0 6px 16px rgba(140, 98, 57, 0.22);
+    }
+
+    .cat-pill.active .cat-icon {
+      background-color: rgba(255, 255, 255, 0.18);
+    }
+
+    .cat-pill.active .cat-name {
+      color: #FFFFFF;
+    }
+
+    /* 區塊標題 */
+    .section-header {
+      padding: 4px 20px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .section-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .section-count {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    /* 雙欄便當卡片網格 */
+    .menu-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px;
+      padding: 0 20px;
+    }
+
+    .dish-card {
+      background-color: var(--bg-card);
+      border-radius: 20px;
+      padding: 12px;
+      box-shadow: var(--shadow-soft);
+      border: 1px solid rgba(234, 227, 217, 0.6);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: transform 0.18s ease;
+      cursor: pointer;
+    }
+
+    .dish-card:active {
+      transform: scale(0.98);
+    }
+
+    .dish-visual {
+      width: 100%;
+      aspect-ratio: 1 / 0.88;
+      border-radius: 14px;
+      background: radial-gradient(circle at 50% 45%, #FFFDF9 0%, #F2ECE3 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      margin-bottom: 10px;
+      overflow: hidden;
+    }
+
+    .plate-circle {
+      width: 78px;
+      height: 78px;
+      border-radius: 50%;
+      background: #FFFFFF;
+      box-shadow: 0 6px 14px rgba(140, 98, 57, 0.1), inset 0 0 0 4px #F7F3EC;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 36px;
+    }
+
+    .dish-tag {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      background-color: rgba(255, 255, 255, 0.92);
+      color: var(--primary-brown);
+      font-size: 10px;
+      font-weight: 700;
+      padding: 3px 7px;
+      border-radius: 999px;
+      border: 1px solid var(--border-light);
+    }
+
+    .dish-name {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-main);
+      margin-bottom: 2px;
+    }
+
+    .dish-desc {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+      display: -webkit-box;
+      -webkit-line-clamp: 1;
+      line-clamp: 1;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .dish-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: auto;
+    }
+
+    .dish-price {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .dish-price span {
+      font-size: 12px;
+      font-weight: 500;
+      margin-right: 1px;
+    }
+
+    .add-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background-color: var(--primary-brown);
+      color: #FFFFFF;
+      border: none;
+      font-size: 18px;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 4px 10px rgba(140, 98, 57, 0.25);
+    }
+
+    /* 底部懸浮購物車膠囊 */
+    .floating-cart-wrap {
+      position: fixed;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100%;
+      max-width: 480px;
+      padding: 12px 20px calc(14px + var(--safe-bottom));
+      background: linear-gradient(to top, var(--bg-cream) 75%, rgba(250, 247, 242, 0));
+      z-index: 40;
+    }
+
+    .floating-cart-btn {
+      width: 100%;
+      background-color: var(--primary-brown);
+      color: #FFFFFF;
+      border: none;
+      border-radius: 999px;
+      padding: 15px 22px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: var(--shadow-float);
+      transition: background-color 0.2s ease, transform 0.15s ease;
+    }
+
+    .floating-cart-btn:active {
+      transform: scale(0.98);
+    }
+
+    .floating-cart-btn.empty {
+      background-color: #B9ADA1;
+      box-shadow: none;
+    }
+
+    .cart-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .cart-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 700;
+      font-size: 16px;
+    }
+
+    /* Bottom Sheet 彈窗共用 */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background-color: rgba(44, 37, 32, 0.45);
+      backdrop-filter: blur(2px);
+      z-index: 60;
+      display: none;
+      justify-content: center;
+      align-items: flex-end;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .bottom-sheet {
+      width: 100%;
+      max-width: 480px;
+      max-height: 88dvh;
+      background-color: var(--bg-cream);
+      border-radius: 26px 26px 0 0;
+      padding: 20px 20px calc(24px + var(--safe-bottom));
+      overflow-y: auto;
+      animation: slideUp 0.24s ease-out;
+    }
+
+    @keyframes slideUp {
+      from { transform: translateY(100%); }
+      to { transform: translateY(0); }
+    }
+
+    .sheet-handle {
+      width: 40px;
+      height: 4px;
+      background-color: #D6CEC3;
+      border-radius: 999px;
+      margin: 0 auto 16px;
+    }
+
+    .sheet-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+
+    .sheet-title {
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    .close-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      border: 1px solid var(--border-light);
+      background: var(--bg-card);
+      color: var(--text-muted);
+      font-size: 16px;
+      cursor: pointer;
+    }
+
+    .option-group {
+      margin-bottom: 16px;
+    }
+
+    .option-label {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-main);
+      margin-bottom: 6px;
+      display: block;
+    }
+
+    .option-hint {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+      display: block;
+    }
+
+    .option-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .opt-chip {
+      padding: 8px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border-light);
+      background-color: var(--bg-card);
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-main);
+      cursor: pointer;
+    }
+
+    .opt-chip.selected {
+      background-color: var(--primary-soft);
+      border-color: var(--primary-brown);
+      color: var(--primary-brown);
+      font-weight: 700;
+    }
+
+    .qty-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--bg-card);
+      padding: 12px 16px;
+      border-radius: 14px;
+      border: 1px solid var(--border-light);
+      margin-bottom: 18px;
+    }
+
+    .qty-controls {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .qty-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      border: 1px solid var(--border-light);
+      background: var(--bg-cream);
+      font-size: 18px;
+      font-weight: 600;
+      color: var(--text-main);
+      cursor: pointer;
+    }
+
+    .primary-action-btn {
+      width: 100%;
+      padding: 15px;
+      border-radius: 999px;
+      border: none;
+      background-color: var(--primary-brown);
+      color: #FFFFFF;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 8px 20px rgba(140, 98, 57, 0.25);
+    }
+
+    .primary-action-btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .secondary-action-btn {
+      width: 100%;
+      padding: 12px;
+      border-radius: 999px;
+      border: 1px solid var(--primary-brown);
+      background-color: var(--bg-card);
+      color: var(--primary-brown);
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      margin-top: 10px;
+    }
+
+    /* 購物車清單與表單 */
+    .cart-item {
+      background: var(--bg-card);
+      border: 1px solid var(--border-light);
+      border-radius: 14px;
+      padding: 12px 14px;
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .cart-item-info h4 {
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .cart-item-meta {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .cart-item-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .remove-item-btn {
+      background: #F7ECEA;
+      color: #B84A39;
+      border: none;
+      border-radius: 8px;
+      padding: 4px 8px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .form-input {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border-light);
+      background-color: var(--bg-card);
+      font-size: 14px;
+      font-family: inherit;
+      color: var(--text-main);
+      margin-bottom: 12px;
+    }
+
+    .form-input:focus {
+      outline: none;
+      border-color: var(--primary-brown);
+    }
+
+    /* 生成網址預覽框 */
+    .generated-url-box {
+      background-color: var(--bg-card);
+      border: 1px dashed var(--primary-brown);
+      border-radius: 12px;
+      padding: 12px;
+      margin-top: 14px;
+      display: none;
+    }
+
+    .generated-url-box.visible {
+      display: block;
+    }
+
+    .generated-url-text {
+      font-size: 12px;
+      color: var(--primary-brown-dark);
+      word-break: break-all;
+      background: var(--bg-cream);
+      padding: 8px 10px;
+      border-radius: 8px;
+      margin: 6px 0 10px;
+      font-family: monospace;
+    }
+
+    /* 發起人統計看板樣式 */
+    .summary-cards {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .stat-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border-light);
+      border-radius: 16px;
+      padding: 14px;
+      text-align: center;
+    }
+
+    .stat-box .num {
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--primary-brown);
+    }
+
+    .stat-box .lbl {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .stat-list-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-light);
+      border-radius: 16px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+
+    .stat-list-card h4 {
+      font-size: 14px;
+      font-weight: 700;
+      margin-bottom: 10px;
+      padding-bottom: 6px;
+      border-bottom: 1px dashed var(--border-light);
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .stat-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      padding: 5px 0;
+      border-bottom: 1px solid #F7F4EF;
+    }
+
+    .stat-row:last-child {
+      border-bottom: none;
+    }
+
+    /* Toast 提示 */
+    .toast {
+      position: fixed;
+      top: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-80px);
+      background-color: var(--text-main);
+      color: #FFFFFF;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 500;
+      z-index: 100;
+      transition: transform 0.25s ease;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.18);
+      white-space: nowrap;
+    }
+
+    .toast.show {
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* =====================================================
+       行動優先 (Mobile-first) 適配層
+       - 高度：dvh 動態視窗高度（網址列收合/鍵盤彈出都正確）
+       - 安全區：瀏海、動態島、底部手勢條
+       - 小螢幕 (320px)、矮螢幕 (SE / 橫向) 自動縮放
+       - 觸控目標 ≥ 36~44px、輸入框 16px 防 iOS 自動放大
+       ===================================================== */
+    html {
+      -webkit-text-size-adjust: 100%;
+      text-size-adjust: 100%;
+      background-color: #EDE8E0;
+    }
+
+    body {
+      min-height: var(--vh-full);
+    }
+
+    /* 彈窗開啟時鎖住背景捲動，避免手機上背後頁面跟著滑 */
+    body.modal-open {
+      overflow: hidden;
+    }
+
+    .app-shell {
+      min-height: var(--vh-full);
+      padding-top: var(--safe-top);
+      padding-left: var(--safe-left);
+      padding-right: var(--safe-right);
+      padding-bottom: calc(92px + var(--safe-bottom));
+    }
+
+    .header {
+      padding: clamp(12px, 2.5vh, 20px) var(--page-x) 12px;
+      flex-wrap: wrap;
+    }
+
+    .header > div:first-child {
+      flex: 1 1 0;
+      min-width: 0;
+    }
+
+    .greeting-title {
+      font-size: clamp(18px, 5.6vw, 22px);
+    }
+
+    .admin-btn {
+      min-height: 36px;
+    }
+
+    .host-banner        { margin: 0 var(--page-x) 14px; }
+    .search-wrap        { padding: 0 var(--page-x) 14px; }
+    .section-header     { padding: 4px var(--page-x) 12px; }
+
+    .category-scroll {
+      padding: 4px var(--page-x) 16px;
+      scroll-padding-inline: var(--page-x);
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior-x: contain;
+    }
+
+    .menu-grid {
+      padding: 0 var(--page-x);
+      gap: clamp(10px, 3vw, 14px);
+    }
+
+    .dish-card    { padding: clamp(9px, 2.6vw, 12px); border-radius: clamp(16px, 4.5vw, 20px); }
+    .dish-name    { font-size: clamp(14px, 3.9vw, 15px); }
+    .plate-circle {
+      width: clamp(56px, 18vw, 78px);
+      height: clamp(56px, 18vw, 78px);
+      font-size: clamp(26px, 8.5vw, 36px);
+    }
+
+    /* 觸控目標放大 */
+    .add-btn         { width: 36px; height: 36px; flex-shrink: 0; }
+    .close-btn       { width: 40px; height: 40px; flex-shrink: 0; }
+    .qty-btn         { width: 40px; height: 40px; }
+    .remove-item-btn { padding: 8px 12px; }
+    .opt-chip        { padding: 10px 14px; }
+
+    /* 輸入框 ≥16px：iOS Safari 才不會在聚焦時自動放大畫面 */
+    .search-box input,
+    .form-input {
+      font-size: 16px;
+    }
+
+    .floating-cart-wrap {
+      padding: 12px var(--page-x) calc(12px + max(var(--safe-bottom), 4px));
+    }
+
+    /* Bottom sheet：高度跟著動態視窗走，鍵盤彈出也能捲動到底 */
+    .modal-backdrop {
+      height: var(--vh-full);
+      overscroll-behavior: contain;
+    }
+
+    .bottom-sheet {
+      max-height: calc(var(--vh-full) - var(--safe-top) - 24px);
+      padding: 16px var(--page-x) calc(20px + var(--safe-bottom));
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .sheet-header {
+      gap: 12px;
+    }
+
+    .toast {
+      top: calc(12px + var(--safe-top));
+      max-width: calc(100% - 32px);
+      white-space: normal;
+      text-align: center;
+      transform: translateX(-50%) translateY(calc(-100% - 80px));
+    }
+
+    /* ---- 窄螢幕 (iPhone SE 1代 / 小 Android, ≤ 359px) ---- */
+    @media (max-width: 359px) {
+      .header         { flex-wrap: nowrap; }
+      .greeting-title { font-size: 17px; }
+      .greeting-sub   { font-size: 12px; }
+      .header-actions { gap: 4px; }
+      .admin-btn      { padding: 6px 8px; font-size: 11px; }
+      .host-banner-text p { display: none; }
+      .host-banner-badge  { padding: 6px 10px; }
+      .cat-pill       { min-width: 64px; padding: 8px 10px; }
+      .dish-desc      { display: none; }
+      .dish-tag       { font-size: 9px; padding: 2px 6px; }
+      .dish-price     { font-size: 14px; }
+      .floating-cart-btn { padding: 13px 18px; font-size: 14px; }
+      .summary-cards  { gap: 8px; }
+    }
+
+    /* ---- 矮螢幕 (iPhone SE / 8, 小 Android, ≤ 700px 高) ---- */
+    @media (max-height: 700px) {
+      .header         { padding-top: 12px; padding-bottom: 8px; }
+      .search-wrap    { padding-bottom: 10px; }
+      .host-banner    { padding: 10px 14px; margin-bottom: 10px; }
+      .category-scroll { padding-bottom: 12px; }
+      .cat-pill       { padding: 8px 12px; gap: 4px; }
+      .cat-pill .cat-icon { width: 28px; height: 28px; font-size: 15px; }
+      .dish-visual    { aspect-ratio: 1 / 0.75; }
+      .sheet-handle   { margin-bottom: 10px; }
+      .sheet-header   { margin-bottom: 12px; }
+      .option-group   { margin-bottom: 12px; }
+      .qty-row        { margin-bottom: 12px; padding: 8px 14px; }
+      .primary-action-btn { padding: 13px; }
+    }
+
+    /* ---- 手機橫向 / 極矮 (≤ 480px 高) ---- */
+    @media (max-height: 480px) {
+      .cat-pill       { flex-direction: row; padding: 6px 12px; }
+      .cat-pill .cat-icon { width: 24px; height: 24px; font-size: 14px; }
+      .floating-cart-wrap { padding-top: 8px; }
+      .floating-cart-btn { padding: 11px 20px; }
+      .app-shell      { padding-bottom: calc(76px + var(--safe-bottom)); }
+      .bottom-sheet   {
+        max-height: calc(var(--vh-full) - var(--safe-top) - 8px);
+        border-radius: 18px 18px 0 0;
+      }
+      .host-banner-text p { display: none; }
+    }
+
+    /* ---- 手機橫向：放寬版面、改三欄，避免兩側大片留白 ---- */
+    @media (orientation: landscape) and (max-height: 500px) {
+      .app-shell,
+      .floating-cart-wrap,
+      .bottom-sheet {
+        max-width: min(760px, 100%);
+      }
+      .menu-grid { grid-template-columns: repeat(3, 1fr); }
+      .floating-cart-wrap {
+        padding-left: calc(var(--page-x) + var(--safe-left));
+        padding-right: calc(var(--page-x) + var(--safe-right));
+      }
+    }
+
+    /* 平板 / 桌機：.app-shell 已 max-width 480px 置中，維持手機版面 */
+
+    /* 使用者偏好減少動態時關閉動畫 */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<div class="app-shell">
+  <!-- 頂部問候區塊 -->
+  <header class="header">
+    <div>
+      <p class="greeting-sub" id="groupSubTitle">今日團購便當 · 11:00 截單</p>
+      <h1 class="greeting-title" id="groupMainTitle">今天想吃哪一款？</h1>
+    </div>
+    <div class="header-actions">
+      <button class="admin-btn" id="openHostSetupBtn" type="button" title="發起人設定開團連結">
+        <span>⚙️</span> 開團
+      </button>
+      <button class="admin-btn" id="openAdminBtn" type="button">
+        <span>📊</span> 對帳
+      </button>
+    </div>
+  </header>
+
+  <!-- 發起人引導橫幅 (未帶 ?api= 參數時自動出現) -->
+  <div class="host-banner" id="hostBanner" style="display:none;">
+    <div class="host-banner-text">
+      <h3>✨ 我是發起人，要開新團購</h3>
+      <p>貼上你的 GAS 網址，一鍵產生專屬 LINE 點餐連結</p>
+    </div>
+    <span class="host-banner-badge">設定網址</span>
+  </div>
+
+  <!-- 搜尋框 -->
+  <div class="search-wrap">
+    <div class="search-box">
+      <span>🔍</span>
+      <input type="text" id="searchInput" placeholder="搜尋便當口味（如：雞腿、排骨、鯖魚...）" />
+    </div>
+  </div>
+
+  <!-- 水平分類膠囊 -->
+  <div class="category-scroll" id="categoryBar">
+    <div class="cat-pill active" data-cat="all">
+      <div class="cat-icon">🍱</div>
+      <span class="cat-name">全部 (27)</span>
+    </div>
+    <div class="cat-pill" data-cat="classic">
+      <div class="cat-icon">🥢</div>
+      <span class="cat-name">經典招牌</span>
+    </div>
+    <div class="cat-pill" data-cat="chicken">
+      <div class="cat-icon">🍗</div>
+      <span class="cat-name">雞肉系列</span>
+    </div>
+    <div class="cat-pill" data-cat="pork_beef">
+      <div class="cat-icon">🥩</div>
+      <span class="cat-name">豬牛主餐</span>
+    </div>
+    <div class="cat-pill" data-cat="seafood">
+      <div class="cat-icon">🐟</div>
+      <span class="cat-name">鮮魚海味</span>
+    </div>
+  </div>
+
+  <!-- 區塊標題 -->
+  <div class="section-header">
+    <h2 class="section-title" id="currentCatTitle">精選便當菜單</h2>
+    <span class="section-count" id="menuCount">共 27 款</span>
+  </div>
+
+  <!-- 雙欄便當卡片網格 -->
+  <main class="menu-grid" id="menuGrid"></main>
+
+  <!-- 底部懸浮購物車膠囊 -->
+  <div class="floating-cart-wrap">
+    <button class="floating-cart-btn empty" id="openCartBtn" type="button">
+      <div class="cart-left">
+        <span>🛍️</span>
+        <span id="cartBtnLabel">尚未選擇餐點</span>
+      </div>
+      <div class="cart-right">
+        <span id="cartBtnTotal">$0</span>
+        <span>›</span>
+      </div>
+    </button>
+  </div>
+</div>
+
+<!-- 1. 餐點客製化彈窗 -->
+<div class="modal-backdrop" id="itemModal">
+  <div class="bottom-sheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-header">
+      <div>
+        <h3 class="sheet-title" id="modalDishName">招牌飯</h3>
+        <p style="font-size:13px; color:var(--primary-brown); font-weight:700;" id="modalDishPrice">$95</p>
+      </div>
+      <button class="close-btn" id="closeItemModal">✕</button>
+    </div>
+
+    <div class="option-group">
+      <span class="option-label">飯量 / 菜底選擇（對應菜單欄位）</span>
+      <div class="option-pills" id="riceOptions">
+        <div class="opt-chip selected" data-val="正常">正常飯量</div>
+        <div class="opt-chip" data-val="養底">養底（減飯/多菜）</div>
+      </div>
+    </div>
+
+    <div class="option-group">
+      <span class="option-label">菜脯需求</span>
+      <div class="option-pills" id="radishOptions">
+        <div class="opt-chip selected" data-val="加菜脯">要加菜脯</div>
+        <div class="opt-chip" data-val="不要菜脯">不要菜脯</div>
+      </div>
+    </div>
+
+    <div class="qty-row">
+      <span style="font-weight:700; font-size:14px;">訂購數量</span>
+      <div class="qty-controls">
+        <button class="qty-btn" id="qtyMinus">−</button>
+        <span id="modalQty" style="font-weight:700; min-width:20px; text-align:center;">1</span>
+        <button class="qty-btn" id="qtyPlus">＋</button>
+      </div>
+    </div>
+
+    <button class="primary-action-btn" id="confirmAddBtn">加入購物車 · $95</button>
+  </div>
+</div>
+
+<!-- 2. 購物車與結帳送出彈窗 -->
+<div class="modal-backdrop" id="cartModal">
+  <div class="bottom-sheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-header">
+      <h3 class="sheet-title">確認你的便當訂單</h3>
+      <button class="close-btn" id="closeCartModal">✕</button>
+    </div>
+
+    <div id="cartItemsContainer" style="margin-bottom:16px;"></div>
+
+    <div class="option-group">
+      <label class="option-label" for="buyerName">訂購人姓名 / 部門代號 *</label>
+      <input type="text" id="buyerName" class="form-input" placeholder="例如：設計部 Amanda（方便發起人收錢）" />
+
+      <label class="option-label" for="orderNote">其他備註（選填）</label>
+      <input type="text" id="orderNote" class="form-input" placeholder="例如：請幫我拿筷子、晚點拿..." />
+    </div>
+
+    <div style="display:flex; justify-content:space-between; align-items:center; padding:12px 4px; font-weight:700; font-size:16px; border-top:1px solid var(--border-light); margin-bottom:12px;">
+      <span>應付總金額</span>
+      <span style="color:var(--primary-brown); font-size:20px;" id="checkoutTotal">$0</span>
+    </div>
+
+    <button class="primary-action-btn" id="submitOrderBtn">送出訂單至團購表單</button>
+  </div>
+</div>
+
+<!-- 3. 發起人統計對帳看板 -->
+<div class="modal-backdrop" id="adminModal">
+  <div class="bottom-sheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-header">
+      <div>
+        <h3 class="sheet-title">發起人統計對帳看板</h3>
+        <p style="font-size:12px; color:var(--text-muted);" id="syncStatusText">讀取中...</p>
+      </div>
+      <button class="close-btn" id="closeAdminModal">✕</button>
+    </div>
+
+    <div class="summary-cards">
+      <div class="stat-box">
+        <div class="num" id="statTotalBoxes">0</div>
+        <div class="lbl">便當總顆數</div>
+      </div>
+      <div class="stat-box">
+        <div class="num" id="statTotalAmount">$0</div>
+        <div class="lbl">團購總金額</div>
+      </div>
+    </div>
+
+    <div class="stat-list-card">
+      <h4>
+        <span>📞 便當店叫餐明細</span>
+        <button id="copyOrderTextBtn" style="background:var(--primary-soft); color:var(--primary-brown); border:none; border-radius:8px; padding:3px 8px; font-size:11px; font-weight:700; cursor:pointer;">複製叫餐文字</button>
+      </h4>
+      <div id="dishSummaryList"></div>
+    </div>
+
+    <div class="stat-list-card">
+      <h4><span>💰 訂購人收款明細</span></h4>
+      <div id="personSummaryList"></div>
+    </div>
+  </div>
+</div>
+
+<!-- 4. 發起人一鍵生成專屬連結彈窗 -->
+<div class="modal-backdrop" id="hostModal">
+  <div class="bottom-sheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-header">
+      <div>
+        <h3 class="sheet-title">發起人一鍵生成開團連結</h3>
+        <p style="font-size:12px; color:var(--text-muted);">免改程式碼，貼上 GAS 網址即可產生專屬團購頁</p>
+      </div>
+      <button class="close-btn" id="closeHostModal">✕</button>
+    </div>
+
+    <div class="option-group">
+      <label class="option-label" for="inputGasUrl">1. 貼上你的 Google Apps Script (/exec) 網址 *</label>
+      <span class="option-hint">複製試算表範本並部署為網路應用程式後取得</span>
+      <input type="url" id="inputGasUrl" class="form-input" placeholder="https://script.google.com/macros/s/..../exec" />
+
+      <label class="option-label" for="inputGroupTitle">2. 本次團購標語 / 截單時間（選填）</label>
+      <input type="text" id="inputGroupTitle" class="form-input" placeholder="例如：11/21 設計部午餐團 · 11:00 截單" />
+    </div>
+
+    <button class="primary-action-btn" id="generateLinkBtn">生成並複製專屬開團連結</button>
+
+    <div class="generated-url-box" id="generatedUrlBox">
+      <span style="font-size:12px; font-weight:700; color:var(--success-green);">✅ 專屬團購網址已複製！直接貼進 LINE 群組即可：</span>
+      <div class="generated-url-text" id="generatedUrlText"></div>
+      <button class="secondary-action-btn" id="openGeneratedLinkBtn" type="button">直接前往此開團頁面 ›</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast">已加入購物車</div>
+
+<script>
+  /**
+   * ==========================================
+   * 預設 GAS 網址（可留空，優先讀取網址列 ?api= 參數）
+   * ==========================================
+   */
+  const DEFAULT_GAS_API_URL = "";
+
+  // 解析網址參數 (?api=... & ?sub=...)
+  const urlParams = new URLSearchParams(window.location.search);
+  // 只接受 Google Apps Script 網址，避免有人偽造 ?api= 連結把訂單送到別的伺服器
+  function isValidGasUrl(u) {
+    try {
+      const p = new URL(u);
+      return p.protocol === "https:" && p.hostname === "script.google.com";
+    } catch (_) { return false; }
+  }
+  const RAW_API = (urlParams.get("api") || DEFAULT_GAS_API_URL).trim();
+  const GAS_API_URL = isValidGasUrl(RAW_API) ? RAW_API : "";
+
+  // HTML 跳脫，避免姓名/備註含 < > 時破壞版面或被注入腳本 (XSS)
+  function escapeHtml(str) {
+    return String(str ?? "").replace(/[&<>"']/g, ch => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    }[ch]));
+  }
+
+  // 複製文字：navigator.clipboard 只在 HTTPS/localhost 可用，否則用 textarea 備援
+  function copyText(text) {
+    if (navigator.clipboard && window.isSecureContext) {
+      return navigator.clipboard.writeText(text).then(() => true).catch(() => legacyCopy(text));
+    }
+    return Promise.resolve(legacyCopy(text));
+  }
+  function legacyCopy(text) {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    let ok = false;
+    try { ok = document.execCommand("copy"); } catch (_) {}
+    document.body.removeChild(ta);
+    return ok;
+  }
+  const CUSTOM_SUBTITLE = urlParams.get("sub");
+
+  // 若網址有自訂標語，套用到頂部副標題
+  if (CUSTOM_SUBTITLE) {
+    document.getElementById("groupSubTitle").textContent = CUSTOM_SUBTITLE;
+  }
+
+  // 若未帶 ?api= 參數，顯示「我是發起人」設定引導橫幅
+  if (!GAS_API_URL) {
+    document.getElementById("hostBanner").style.display = "flex";
+  }
+
+  // 完整收錄 MENU.jpg 全部 27 項便當與精準價格
+  const MENU_DATA = [
+    { id: 1,  name: "招牌飯",       price: 95,  cat: "classic",   icon: "🍱", tag: "人氣", desc: "經典多樣配菜與主食組合" },
+    { id: 2,  name: "蝦捲飯",       price: 95,  cat: "seafood",   icon: "🍤", tag: "",     desc: "酥脆金黃府城風味蝦捲" },
+    { id: 3,  name: "瓜仔肉飯",     price: 95,  cat: "classic",   icon: "🥘", tag: "",     desc: "甘甜醬瓜手打滷肉超下飯" },
+    { id: 4,  name: "唐揚炸雞飯",   price: 95,  cat: "chicken",   icon: "🍗", tag: "超值", desc: "日式酥脆多汁唐揚雞塊" },
+    { id: 5,  name: "養生飯",       price: 100, cat: "classic",   icon: "🥗", tag: "清爽", desc: "低油少鹽時蔬健康首選" },
+    { id: 6,  name: "鯖魚飯",       price: 100, cat: "seafood",   icon: "🐟", tag: "",     desc: "鹽烤挪威鯖魚油脂豐富" },
+    { id: 7,  name: "土雞肉飯",     price: 105, cat: "chicken",   icon: "🐓", tag: "",     desc: "鮮嫩手撕土雞肉淋雞汁" },
+    { id: 8,  name: "蒲燒鯛魚飯",   price: 105, cat: "seafood",   icon: "🐠", tag: "",     desc: "日式甜鹹醬汁炙燒鯛魚腹" },
+    { id: 9,  name: "烤肉飯",       price: 110, cat: "pork_beef", icon: "🥩", tag: "熱銷", desc: "秘製炭香醬烤里肌肉片" },
+    { id: 10, name: "雞排飯",       price: 110, cat: "chicken",   icon: "🍖", tag: "",     desc: "香酥厚切傳統古早味雞排" },
+    { id: 11, name: "紐奧良烤雞飯", price: 110, cat: "chicken",   icon: "🍗", tag: "",     desc: "微辣異國香料嫩烤雞腿排" },
+    { id: 12, name: "韓式瘋炸雞飯", price: 110, cat: "chicken",   icon: "🌶️", tag: "微辣", desc: "韓式甜辣醬裹脆皮炸雞" },
+    { id: 13, name: "椒鹽魚排飯",   price: 110, cat: "seafood",   icon: "🐟", tag: "",     desc: "外酥內嫩撒上特製胡椒鹽" },
+    { id: 14, name: "糖燻烤雞腿",   price: 110, cat: "chicken",   icon: "🍗", tag: "",     desc: "甘蔗糖燻香氣濃郁雞腿" },
+    { id: 15, name: "卷卷白帶魚飯", price: 110, cat: "seafood",   icon: "🍥", tag: "特色", desc: "去刺香煎白帶魚卷鮮甜" },
+    { id: 16, name: "排骨飯",       price: 120, cat: "pork_beef", icon: "🥩", tag: "招牌", desc: "現炸厚實帶骨香酥大排骨" },
+    { id: 17, name: "控肉飯",       price: 120, cat: "pork_beef", icon: "🥓", tag: "",     desc: "肥瘦相間慢火滷製三層肉" },
+    { id: 18, name: "古味排",       price: 120, cat: "pork_beef", icon: "🍖", tag: "",     desc: "先炸後滷古早味醬香排骨" },
+    { id: 19, name: "豬肉燒飯",     price: 120, cat: "pork_beef", icon: "🥢", tag: "",     desc: "洋蔥醬燒梅花豬肉片" },
+    { id: 20, name: "三杯雞",       price: 120, cat: "chicken",   icon: "🍲", tag: "",     desc: "九層塔麻油醬香嫩雞塊" },
+    { id: 21, name: "黑牛飯",       price: 120, cat: "pork_beef", icon: "🐂", tag: "",     desc: "黑胡椒洋蔥快炒嫩牛肉" },
+    { id: 22, name: "茶香滷雞腿飯", price: 125, cat: "chicken",   icon: "🍵", tag: "推薦", desc: "淡雅茶葉滷汁入味大雞腿" },
+    { id: 23, name: "椒來麻雞腿飯", price: 125, cat: "chicken",   icon: "🌶️", tag: "麻香", desc: "花椒麻香特調醬汁雞腿" },
+    { id: 24, name: "雞腿飯",       price: 130, cat: "chicken",   icon: "🍗", tag: "經典", desc: "酥脆多汁整隻現炸大雞腿" },
+    { id: 25, name: "辣味雞腿飯",   price: 130, cat: "chicken",   icon: "🔥", tag: "勁辣", desc: "香辣過癮脆皮大雞腿" },
+    { id: 26, name: "悟厚大G排",    price: 130, cat: "chicken",   icon: "👑", tag: "超大", desc: "份量十足比臉大厚切雞排" },
+    { id: 27, name: "蒜香雞菲力",   price: 115, cat: "chicken",   icon: "🧄", tag: "",     desc: "鮮嫩無骨雞菲力佐蒜香醬" }
+  ];
+
+  // 狀態變數
+  let currentCat = "all";
+  let searchKeyword = "";
+  let cart = [];
+  let selectedItem = null;
+  let modalState = { rice: "正常", radish: "加菜脯", qty: 1 };
+  let latestGeneratedUrl = "";
+
+  const LOCAL_ORDERS_KEY = "bento_group_demo_orders_v1";
+
+  const menuGrid = document.getElementById("menuGrid");
+  const menuCount = document.getElementById("menuCount");
+  const currentCatTitle = document.getElementById("currentCatTitle");
+  const searchInput = document.getElementById("searchInput");
+
+  // 渲染菜單
+  function renderMenu() {
+    const filtered = MENU_DATA.filter(item => {
+      const matchCat = currentCat === "all" || item.cat === currentCat;
+      const matchKey = item.name.includes(searchKeyword.trim());
+      return matchCat && matchKey;
+    });
+
+    menuCount.textContent = `共 ${filtered.length} 款`;
+    menuGrid.innerHTML = filtered.map(item => `
+      <article class="dish-card" onclick="openItemModal(${item.id})">
+        <div>
+          <div class="dish-visual">
+            ${item.tag ? `<span class="dish-tag">${item.tag}</span>` : ""}
+            <div class="plate-circle">${item.icon}</div>
+          </div>
+          <h3 class="dish-name">${item.name}</h3>
+          <p class="dish-desc">${item.desc}</p>
+        </div>
+        <div class="dish-footer">
+          <div class="dish-price"><span>$</span>${item.price}</div>
+          <button class="add-btn" type="button" aria-label="加入${item.name}">＋</button>
+        </div>
+      </article>
+    `).join("");
+  }
+
+  // 分類切換
+  document.querySelectorAll(".cat-pill").forEach(pill => {
+    pill.addEventListener("click", () => {
+      document.querySelectorAll(".cat-pill").forEach(p => p.classList.remove("active"));
+      pill.classList.add("active");
+      currentCat = pill.dataset.cat;
+      const titleMap = {
+        all: "精選便當菜單",
+        classic: "經典招牌系列",
+        chicken: "人氣雞肉系列",
+        pork_beef: "豬牛主餐系列",
+        seafood: "鮮魚海味系列"
+      };
+      currentCatTitle.textContent = titleMap[currentCat] || "精選便當菜單";
+      renderMenu();
+    });
+  });
+
+  searchInput.addEventListener("input", (e) => {
+    searchKeyword = e.target.value;
+    renderMenu();
+  });
+
+  // 開啟單品客製化彈窗
+  window.openItemModal = function(id) {
+    selectedItem = MENU_DATA.find(d => d.id === id);
+    if (!selectedItem) return;
+
+    modalState = { rice: "正常", radish: "加菜脯", qty: 1 };
+    document.getElementById("modalDishName").textContent = selectedItem.name;
+    document.getElementById("modalDishPrice").textContent = `$${selectedItem.price}`;
+    document.getElementById("modalQty").textContent = "1";
+
+    document.querySelectorAll("#riceOptions .opt-chip").forEach((el, i) => {
+      el.classList.toggle("selected", i === 0);
+    });
+    document.querySelectorAll("#radishOptions .opt-chip").forEach((el, i) => {
+      el.classList.toggle("selected", i === 0);
+    });
+
+    updateModalBtnPrice();
+    document.getElementById("itemModal").classList.add("open");
+  };
+
+  function updateModalBtnPrice() {
+    const subtotal = selectedItem.price * modalState.qty;
+    document.getElementById("confirmAddBtn").textContent = `加入購物車 · $${subtotal}`;
+  }
+
+  document.querySelectorAll("#riceOptions .opt-chip").forEach(chip => {
+    chip.addEventListener("click", () => {
+      document.querySelectorAll("#riceOptions .opt-chip").forEach(c => c.classList.remove("selected"));
+      chip.classList.add("selected");
+      modalState.rice = chip.dataset.val;
+    });
+  });
+
+  document.querySelectorAll("#radishOptions .opt-chip").forEach(chip => {
+    chip.addEventListener("click", () => {
+      document.querySelectorAll("#radishOptions .opt-chip").forEach(c => c.classList.remove("selected"));
+      chip.classList.add("selected");
+      modalState.radish = chip.dataset.val;
+    });
+  });
+
+  document.getElementById("qtyMinus").addEventListener("click", () => {
+    if (modalState.qty > 1) {
+      modalState.qty--;
+      document.getElementById("modalQty").textContent = modalState.qty;
+      updateModalBtnPrice();
+    }
+  });
+
+  document.getElementById("qtyPlus").addEventListener("click", () => {
+    modalState.qty++;
+    document.getElementById("modalQty").textContent = modalState.qty;
+    updateModalBtnPrice();
+  });
+
+  document.getElementById("confirmAddBtn").addEventListener("click", () => {
+    const existingIndex = cart.findIndex(c =>
+      c.id === selectedItem.id &&
+      c.rice === modalState.rice &&
+      c.radish === modalState.radish
+    );
+
+    if (existingIndex > -1) {
+      cart[existingIndex].qty += modalState.qty;
+    } else {
+      cart.push({
+        id: selectedItem.id,
+        name: selectedItem.name,
+        price: selectedItem.price,
+        rice: modalState.rice,
+        radish: modalState.radish,
+        qty: modalState.qty
+      });
+    }
+
+    document.getElementById("itemModal").classList.remove("open");
+    updateFloatingCart();
+    showToast(`已加入 ${selectedItem.name} x${modalState.qty}`);
+  });
+
+  function updateFloatingCart() {
+    const totalQty = cart.reduce((sum, item) => sum + item.qty, 0);
+    const totalPrice = cart.reduce((sum, item) => sum + item.price * item.qty, 0);
+    const btn = document.getElementById("openCartBtn");
+
+    if (totalQty === 0) {
+      btn.classList.add("empty");
+      document.getElementById("cartBtnLabel").textContent = "尚未選擇餐點";
+      document.getElementById("cartBtnTotal").textContent = "$0";
+    } else {
+      btn.classList.remove("empty");
+      document.getElementById("cartBtnLabel").textContent = `查看購物車 (${totalQty})`;
+      document.getElementById("cartBtnTotal").textContent = `$${totalPrice}`;
+    }
+  }
+
+  document.getElementById("openCartBtn").addEventListener("click", () => {
+    if (cart.length === 0) {
+      showToast("請先點選想吃的便當喔！");
+      return;
+    }
+    const savedName = localStorage.getItem("bento_buyer_name");
+    if (savedName) document.getElementById("buyerName").value = savedName;
+
+    renderCartItems();
+    document.getElementById("cartModal").classList.add("open");
+  });
+
+  function renderCartItems() {
+    const container = document.getElementById("cartItemsContainer");
+    const total = cart.reduce((sum, item) => sum + item.price * item.qty, 0);
+    document.getElementById("checkoutTotal").textContent = `$${total}`;
+
+    container.innerHTML = cart.map((item, idx) => `
+      <div class="cart-item">
+        <div class="cart-item-info">
+          <h4>${item.name} × ${item.qty}</h4>
+          <p class="cart-item-meta">${item.rice} · ${item.radish}</p>
+        </div>
+        <div class="cart-item-right">
+          <span style="font-weight:700;">$${item.price * item.qty}</span>
+          <button class="remove-item-btn" onclick="removeCartItem(${idx})">刪除</button>
+        </div>
+      </div>
+    `).join("");
+  }
+
+  window.removeCartItem = function(idx) {
+    cart.splice(idx, 1);
+    updateFloatingCart();
+    if (cart.length === 0) {
+      document.getElementById("cartModal").classList.remove("open");
+    } else {
+      renderCartItems();
+    }
+  };
+
+  // 送出訂單至 GAS (使用 text/plain 避開 CORS 預檢)
+  document.getElementById("submitOrderBtn").addEventListener("click", async () => {
+    const buyer = document.getElementById("buyerName").value.trim();
+    const note = document.getElementById("orderNote").value.trim();
+
+    if (!buyer) {
+      showToast("請輸入訂購人姓名，方便發起人統計！");
+      document.getElementById("buyerName").focus();
+      return;
+    }
+
+    localStorage.setItem("bento_buyer_name", buyer);
+    const submitBtn = document.getElementById("submitOrderBtn");
+    submitBtn.disabled = true;
+    submitBtn.textContent = "訂單傳送中...";
+
+    const payload = {
+      timestamp: new Date().toLocaleString("zh-TW", { hour12: false }),
+      buyer: buyer,
+      note: note,
+      items: cart,
+      totalAmount: cart.reduce((s, i) => s + i.price * i.qty, 0),
+      totalQty: cart.reduce((s, i) => s + i.qty, 0)
+    };
+
+    try {
+      if (GAS_API_URL) {
+        await fetch(GAS_API_URL, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify(payload)
+        });
+      } else {
+        const existing = JSON.parse(localStorage.getItem(LOCAL_ORDERS_KEY) || "[]");
+        existing.push(payload);
+        localStorage.setItem(LOCAL_ORDERS_KEY, JSON.stringify(existing));
+      }
+
+      cart = [];
+      updateFloatingCart();
+      document.getElementById("orderNote").value = "";
+      document.getElementById("cartModal").classList.remove("open");
+      showToast("🎉 訂購成功！已送出至統計表單");
+    } catch (err) {
+      console.error(err);
+      showToast("傳送失敗，請檢查網路或 GAS 網址");
+    } finally {
+      submitBtn.disabled = false;
+      submitBtn.textContent = "送出訂單至團購表單";
+    }
+  });
+
+  // 開啟統計對帳看板
+  document.getElementById("openAdminBtn").addEventListener("click", async () => {
+    document.getElementById("adminModal").classList.add("open");
+    const statusText = document.getElementById("syncStatusText");
+
+    let orders = [];
+    if (GAS_API_URL) {
+      statusText.textContent = "正在從 Google Sheet 同步最新訂單...";
+      try {
+        const sep = GAS_API_URL.includes("?") ? "&" : "?";
+        const res = await fetch(`${GAS_API_URL}${sep}t=${Date.now()}`);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        // 相容 GAS 回傳 [...] 或 { orders: [...] } / { data: [...] }
+        orders = Array.isArray(data) ? data : (data.orders || data.data || []);
+        statusText.textContent = "已即時同步 Google Sheet 雲端資料";
+      } catch (e) {
+        console.error(e);
+        orders = [];
+        statusText.textContent = "讀取雲端失敗，請確認 GAS 有 doGet 回傳 JSON 且權限設為「所有人」";
+      }
+    } else {
+      statusText.textContent = "目前為單機預覽模式（點右上「開團」綁定 GAS）";
+      orders = JSON.parse(localStorage.getItem(LOCAL_ORDERS_KEY) || "[]");
+    }
+
+    renderAdminStats(orders);
+  });
+
+  function renderAdminStats(orders) {
+    let totalBoxes = 0;
+    let totalAmount = 0;
+    const dishMap = {};
+    const personList = [];
+
+    orders.forEach(order => {
+      totalBoxes += Number(order.totalQty || 0);
+      totalAmount += Number(order.totalAmount || 0);
+
+      // Google Sheet 存回來的 items 常是 JSON 字串，需先解析
+      let items = order.items || [];
+      if (typeof items === "string") {
+        try { items = JSON.parse(items); } catch (_) { items = []; }
+      }
+      if (!Array.isArray(items)) items = [];
+      const summaryStr = items.map(i => `${i.name}(${i.rice}/${i.radish})×${i.qty}`).join("、");
+      personList.push({
+        buyer: order.buyer,
+        amount: order.totalAmount,
+        detail: summaryStr,
+        note: order.note
+      });
+
+      items.forEach(item => {
+        const key = `${item.name} [${item.rice}・${item.radish}]`;
+        dishMap[key] = (dishMap[key] || 0) + Number(item.qty);
+      });
+    });
+
+    document.getElementById("statTotalBoxes").textContent = `${totalBoxes} 顆`;
+    document.getElementById("statTotalAmount").textContent = `$${totalAmount}`;
+
+    const dishListEl = document.getElementById("dishSummaryList");
+    const dishEntries = Object.entries(dishMap);
+    dishListEl.innerHTML = dishEntries.length
+      ? dishEntries.map(([name, qty]) => `
+          <div class="stat-row">
+            <span>${escapeHtml(name)}</span>
+            <strong>${qty} 份</strong>
+          </div>
+        `).join("")
+      : `<p style="font-size:13px; color:var(--text-muted);">尚無訂單資料</p>`;
+
+    const personListEl = document.getElementById("personSummaryList");
+    personListEl.innerHTML = personList.length
+      ? personList.map(p => `
+          <div class="stat-row" style="flex-direction:column; gap:2px;">
+            <div style="display:flex; justify-content:space-between;">
+              <strong>${escapeHtml(p.buyer)}</strong>
+              <strong style="color:var(--primary-brown);">$${escapeHtml(p.amount)}</strong>
+            </div>
+            <span style="font-size:12px; color:var(--text-muted);">${escapeHtml(p.detail)}${p.note ? `（備註：${escapeHtml(p.note)}）` : ""}</span>
+          </div>
+        `).join("")
+      : `<p style="font-size:13px; color:var(--text-muted);">尚無訂購人紀錄</p>`;
+  }
+
+  document.getElementById("copyOrderTextBtn").addEventListener("click", () => {
+    const rows = document.querySelectorAll("#dishSummaryList .stat-row");
+    if (!rows.length) return showToast("目前沒有餐點可複製");
+    const lines = ["【今日便當訂購明細】"];
+    rows.forEach(r => {
+      lines.push(`${r.children[0].textContent}：${r.children[1].textContent}`);
+    });
+    lines.push(`總計：${document.getElementById("statTotalBoxes").textContent} / ${document.getElementById("statTotalAmount").textContent}`);
+    copyText(lines.join("\n")).then(ok =>
+      showToast(ok ? "已複製叫餐明細，可直接貼到 LINE！" : "複製失敗，請手動選取文字"));
+  });
+
+  // ==========================================
+  // 發起人一鍵生成專屬連結互動邏輯
+  // ==========================================
+  function openHostModal() {
+    if (GAS_API_URL) {
+      document.getElementById("inputGasUrl").value = GAS_API_URL;
+    }
+    if (CUSTOM_SUBTITLE) {
+      document.getElementById("inputGroupTitle").value = CUSTOM_SUBTITLE;
+    }
+    document.getElementById("hostModal").classList.add("open");
+  }
+
+  document.getElementById("openHostSetupBtn").addEventListener("click", openHostModal);
+  document.getElementById("hostBanner").addEventListener("click", openHostModal);
+
+  document.getElementById("generateLinkBtn").addEventListener("click", () => {
+    const rawGasUrl = document.getElementById("inputGasUrl").value.trim();
+    const rawSubTitle = document.getElementById("inputGroupTitle").value.trim();
+
+    if (!isValidGasUrl(rawGasUrl)) {
+      showToast("請輸入正確的 Google Apps Script (/exec) 網址！");
+      document.getElementById("inputGasUrl").focus();
+      return;
+    }
+
+    // 用 href 去掉 ?query/#hash；直接開本機檔案 (file://) 時 origin 會是 "null"，不能用 origin
+    const baseUrl = window.location.href.split(/[?#]/)[0];
+    const params = new URLSearchParams();
+    params.set("api", rawGasUrl);
+    if (rawSubTitle) {
+      params.set("sub", rawSubTitle);
+    }
+
+    latestGeneratedUrl = `${baseUrl}?${params.toString()}`;
+    document.getElementById("generatedUrlText").textContent = latestGeneratedUrl;
+    document.getElementById("generatedUrlBox").classList.add("visible");
+
+    copyText(latestGeneratedUrl).then(ok =>
+      showToast(ok ? "✅ 專屬開團連結已複製到剪貼簿！" : "已生成連結，請手動複製下方網址"));
+  });
+
+  document.getElementById("openGeneratedLinkBtn").addEventListener("click", () => {
+    if (latestGeneratedUrl) {
+      window.location.href = latestGeneratedUrl;
+    }
+  });
+
+  // 關閉彈窗按鈕
+  document.getElementById("closeItemModal").onclick = () => document.getElementById("itemModal").classList.remove("open");
+  document.getElementById("closeCartModal").onclick = () => document.getElementById("cartModal").classList.remove("open");
+  document.getElementById("closeAdminModal").onclick = () => document.getElementById("adminModal").classList.remove("open");
+  document.getElementById("closeHostModal").onclick = () => document.getElementById("hostModal").classList.remove("open");
+
+  document.querySelectorAll(".modal-backdrop").forEach(bg => {
+    bg.addEventListener("click", (e) => {
+      if (e.target === bg) bg.classList.remove("open");
+    });
+  });
+
+  let toastTimer = null;
+  function showToast(msg) {
+    const t = document.getElementById("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(toastTimer); // 連續觸發時避免舊計時器提早關掉新訊息
+    toastTimer = setTimeout(() => t.classList.remove("show"), 2200);
+  }
+
+  // 彈窗開關時自動鎖定/解鎖背景捲動（監聽所有 .modal-backdrop 的 open class）
+  const modalEls = document.querySelectorAll(".modal-backdrop");
+  const syncBodyLock = () => {
+    const anyOpen = [...modalEls].some(m => m.classList.contains("open"));
+    document.body.classList.toggle("modal-open", anyOpen);
+  };
+  const modalObserver = new MutationObserver(syncBodyLock);
+  modalEls.forEach(m => modalObserver.observe(m, { attributes: true, attributeFilter: ["class"] }));
+
+  // 手機鍵盤彈出時，把正在輸入的欄位捲到可視範圍（iOS 不會自動縮小版面）
+  document.addEventListener("focusin", (e) => {
+    if (e.target.matches(".bottom-sheet input, .bottom-sheet textarea")) {
+      setTimeout(() => e.target.scrollIntoView({ block: "center", behavior: "smooth" }), 300);
+    }
+  });
+
+  renderMenu();
+</script>
+</body>
+</html>
