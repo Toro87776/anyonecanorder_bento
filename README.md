@@ -31,6 +31,14 @@
   - 其他使用者自動同步：頁面載入或開啟對帳看板時，若 `doGet` 回傳空陣列（`orders.length === 0`），自動清除瀏覽器內舊的 `localStorage` 訂單快取。
 
 ---
+### 6.已優化 index.html 中 #generatedUrlBox 的開團網址縮短機制，採用雙層縮短：
+
+- 自動產生 is.gd 短網址（第 1521–1576 行）：
+- 在 GitHub Pages 等公開 https:// 網址下，點擊「生成並複製專屬開團連結」會自動透過 is.gd 縮短成約 20 字元的短網址（例如 https://is.gd/xxxxxx）並複製到剪貼簿，貼進 LINE 群組最簡潔。
+- 若網路逾時（超過 3.5 秒）或無法連線，會自動退回下方的精簡參數網址，不會卡住。
+- 精簡網址參數 ?g=<ID>（第 1119–1137 行）：
+- 原本把整段 https://script.google.com/macros/s/.../exec 編碼進 ?api=，現在改為只帶入部署 ID（?g=<ID>），並保留對舊版 ?api= 連結的相容性。
+
 
 ## 二、後端 Google Apps Script（GAS）完整程式碼
 
