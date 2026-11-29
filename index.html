@@ -1046,10 +1046,7 @@
         <h3 class="sheet-title">發起人對帳看板</h3>
         <p style="font-size:12px; color:var(--text-muted);" id="syncStatusText">讀取中...</p>
       </div>
-      <div style="display:flex; align-items:center; gap:8px;">
-        <button id="clearOrdersBtn" type="button" style="background:#FFF0ED; color:#C93B2B; border:1px solid #F6C5BD; border-radius:10px; padding:6px 12px; font-size:12px; font-weight:700; cursor:pointer; transition:opacity 0.2s;">清空今日紀錄</button>
-        <button class="close-btn" id="closeAdminModal">✕</button>
-      </div>
+      <button class="close-btn" id="closeAdminModal">✕</button>
     </div>
 
     <div class="summary-cards">
@@ -1477,57 +1474,6 @@
     lines.push(`總計：${document.getElementById("statTotalBoxes").textContent} / ${document.getElementById("statTotalAmount").textContent}`);
     copyText(lines.join("\n")).then(ok =>
       showToast(ok ? "已複製叫餐明細，可直接貼到 LINE！" : "複製失敗，請手動選取文字"));
-  });
-
-  // 清空今日紀錄：單機模式清 localStorage；GAS 連線模式送出 action: "clearToday" 並同步清除本機快取
-  document.getElementById("clearOrdersBtn").addEventListener("click", async () => {
-    if (!confirm("確定要清空今天所有的訂購紀錄嗎？此動作將同步刪除雲端試算表資料且無法復原。")) return;
-
-    const clearBtn = document.getElementById("clearOrdersBtn");
-    const statusText = document.getElementById("syncStatusText");
-    clearBtn.disabled = true;
-    clearBtn.style.opacity = "0.6";
-    clearBtn.textContent = "清空中...";
-
-    try {
-      if (GAS_API_URL) {
-        statusText.textContent = "正在清空 Google Sheet 今日資料...";
-        await fetch(GAS_API_URL, {
-          method: "POST",
-          mode: "no-cors",
-          headers: { "Content-Type": "text/plain;charset=utf-8" },
-          body: JSON.stringify({ action: "clearToday" })
-        });
-        localStorage.removeItem(LOCAL_ORDERS_KEY);
-        statusText.textContent = "已清空本機與 Google Sheet 今日資料";
-        try {
-          const sep = GAS_API_URL.includes("?") ? "&" : "?";
-          const res = await fetch(`${GAS_API_URL}${sep}t=${Date.now()}`);
-          if (res.ok) {
-            const data = await res.json();
-            const orders = Array.isArray(data) ? data : (data.orders || data.data || []);
-            renderAdminStats(orders);
-          } else {
-            renderAdminStats([]);
-          }
-        } catch (_) {
-          renderAdminStats([]);
-        }
-      } else {
-        localStorage.removeItem(LOCAL_ORDERS_KEY);
-        statusText.textContent = "已清空本機單機預覽資料";
-        renderAdminStats([]);
-      }
-
-      showToast("已清空今日訂購紀錄");
-    } catch (err) {
-      console.error(err);
-      showToast("清空失敗，請檢查網路或 GAS 網址");
-    } finally {
-      clearBtn.disabled = false;
-      clearBtn.style.opacity = "1";
-      clearBtn.textContent = "清空今日紀錄";
-    }
   });
 
   // 連線模式下頁面載入時檢查雲端是否已清空，若為空陣列則自動清除舊的本機快取
