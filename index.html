@@ -1116,8 +1116,13 @@
    */
   const DEFAULT_GAS_API_URL = "";
 
-  // 解析網址參數 (?api=... & ?sub=...)
+  // 解析網址參數 (?g=<GAS_ID> 精簡版 或 ?api=<完整網址> 相容舊版, & ?sub=...)
   const urlParams = new URLSearchParams(window.location.search);
+  const GAS_ID_RE = /^[A-Za-z0-9_-]{20,}$/;
+  function extractGasId(u) {
+    const m = String(u || "").match(/\/macros\/s\/([A-Za-z0-9_-]+)\/exec/);
+    return m ? m[1] : "";
+  }
   // 只接受 Google Apps Script 網址，避免有人偽造 ?api= 連結把訂單送到別的伺服器
   function isValidGasUrl(u) {
     try {
@@ -1125,7 +1130,10 @@
       return p.protocol === "https:" && p.hostname === "script.google.com";
     } catch (_) { return false; }
   }
-  const RAW_API = (urlParams.get("api") || DEFAULT_GAS_API_URL).trim();
+  const shortGasId = (urlParams.get("g") || "").trim();
+  const RAW_API = shortGasId && GAS_ID_RE.test(shortGasId)
+    ? `https://script.google.com/macros/s/${shortGasId}/exec`
+    : (urlParams.get("api") || DEFAULT_GAS_API_URL).trim();
   const GAS_API_URL = isValidGasUrl(RAW_API) ? RAW_API : "";
 
   // HTML 跳脫，避免姓名/備註含 < > 時破壞版面或被注入腳本 (XSS)
@@ -1508,7 +1516,29 @@
   document.getElementById("openHostSetupBtn").addEventListener("click", openHostModal);
   document.getElementById("hostBanner").addEventListener("click", openHostModal);
 
-  document.getElementById("generateLinkBtn").addEventListener("click", () => {
+  let latestTargetUrl = "";
+
+  async function tryShortenUrl(longUrl) {
+    if (!/^https?:\/\//i.test(longUrl) || /^https?:\/\/(localhost|127\.0\.0\.1)/i.test(longUrl)) {
+      return longUrl;
+    }
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 3500);
+    try {
+      const res = await fetch(`https://is.gd/create.php?format=json&url=${encodeURIComponent(longUrl)}`, {
+        signal: ctrl.signal
+      });
+      if (!res.ok) return longUrl;
+      const data = await res.json();
+      return (data && data.shorturl) ? data.shorturl : longUrl;
+    } catch (_) {
+      return longUrl;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  document.getElementById("generateLinkBtn").addEventListener("click", async () => {
     const rawGasUrl = document.getElementById("inputGasUrl").value.trim();
     const rawSubTitle = document.getElementById("inputGroupTitle").value.trim();
 
@@ -1518,25 +1548,42 @@
       return;
     }
 
-    // 用 href 去掉 ?query/#hash；直接開本機檔案 (file://) 時 origin 會是 "null"，不能用 origin
-    const baseUrl = window.location.href.split(/[?#]/)[0];
-    const params = new URLSearchParams();
-    params.set("api", rawGasUrl);
-    if (rawSubTitle) {
-      params.set("sub", rawSubTitle);
+    const genBtn = document.getElementById("generateLinkBtn");
+    genBtn.disabled = true;
+    genBtn.textContent = "縮短連結生成中...";
+
+    try {
+      // 用 href 去掉 ?query/#hash；直接開本機檔案 (file://) 時 origin 會是 "null"，不能用 origin
+      const baseUrl = window.location.href.split(/[?#]/)[0];
+      const params = new URLSearchParams();
+      const gasId = extractGasId(rawGasUrl);
+      if (gasId) {
+        params.set("g", gasId);
+      } else {
+        params.set("api", rawGasUrl);
+      }
+      if (rawSubTitle) {
+        params.set("sub", rawSubTitle);
+      }
+
+      latestTargetUrl = `${baseUrl}?${params.toString()}`;
+      latestGeneratedUrl = await tryShortenUrl(latestTargetUrl);
+
+      document.getElementById("generatedUrlText").textContent = latestGeneratedUrl;
+      document.getElementById("generatedUrlBox").classList.add("visible");
+
+      copyText(latestGeneratedUrl).then(ok =>
+        showToast(ok ? "✅ 專屬開團短網址已複製到剪貼簿！" : "已生成連結，請手動複製下方網址"));
+    } finally {
+      genBtn.disabled = false;
+      genBtn.textContent = "生成並複製專屬開團連結";
     }
-
-    latestGeneratedUrl = `${baseUrl}?${params.toString()}`;
-    document.getElementById("generatedUrlText").textContent = latestGeneratedUrl;
-    document.getElementById("generatedUrlBox").classList.add("visible");
-
-    copyText(latestGeneratedUrl).then(ok =>
-      showToast(ok ? "✅ 專屬開團連結已複製到剪貼簿！" : "已生成連結，請手動複製下方網址"));
   });
 
   document.getElementById("openGeneratedLinkBtn").addEventListener("click", () => {
-    if (latestGeneratedUrl) {
-      window.location.href = latestGeneratedUrl;
+    const dest = latestTargetUrl || latestGeneratedUrl;
+    if (dest) {
+      window.location.href = dest;
     }
   });
 
