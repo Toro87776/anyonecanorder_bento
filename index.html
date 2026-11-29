@@ -1092,8 +1092,8 @@
       <span class="option-hint">複製試算表範本並部署為網路應用程式後取得</span>
       <input type="url" id="inputGasUrl" class="form-input" placeholder="https://script.google.com/macros/s/..../exec" />
 
-      <label class="option-label" for="inputGroupTitle">2. 本次團購標語 / 截單時間（選填）</label>
-      <input type="text" id="inputGroupTitle" class="form-input" placeholder="例如：11/21 設計部午餐團 · 11:00 截單" />
+      <label class="option-label" for="inputGroupTitle">2. 截止時間（選填，建議輸入簡短時間）</label>
+      <input type="text" id="inputGroupTitle" class="form-input" placeholder="例如：12:00" />
     </div>
 
     <button class="primary-action-btn" id="generateLinkBtn">生成並複製專屬開團連結</button>
@@ -1116,7 +1116,7 @@
    */
   const DEFAULT_GAS_API_URL = "";
 
-  // 解析網址參數 (?g=<GAS_ID> 精簡版 或 ?api=<完整網址> 相容舊版, & ?sub=...)
+  // 解析網址參數 (?id=<GAS_ID>&t=<TIME> 短網址格式，並向下相容舊版 ?api=...&sub=...)
   const urlParams = new URLSearchParams(window.location.search);
   const GAS_ID_RE = /^[A-Za-z0-9_-]{20,}$/;
   function extractGasId(u) {
@@ -1130,7 +1130,7 @@
       return p.protocol === "https:" && p.hostname === "script.google.com";
     } catch (_) { return false; }
   }
-  const shortGasId = (urlParams.get("g") || "").trim();
+  const shortGasId = (urlParams.get("id") || urlParams.get("g") || "").trim();
   const RAW_API = shortGasId && GAS_ID_RE.test(shortGasId)
     ? `https://script.google.com/macros/s/${shortGasId}/exec`
     : (urlParams.get("api") || DEFAULT_GAS_API_URL).trim();
@@ -1162,9 +1162,12 @@
     document.body.removeChild(ta);
     return ok;
   }
-  const CUSTOM_SUBTITLE = urlParams.get("sub");
+  const CUSTOM_TIME = (urlParams.get("t") || "").trim();
+  const CUSTOM_SUBTITLE = CUSTOM_TIME
+    ? `今日團購便當 · ${CUSTOM_TIME} 截單`
+    : (urlParams.get("sub") || "").trim();
 
-  // 若網址有自訂標語，套用到頂部副標題
+  // 若網址有自訂截止時間 (?t=) 或舊版標語 (?sub=)，套用到頂部副標題
   if (CUSTOM_SUBTITLE) {
     document.getElementById("groupSubTitle").textContent = CUSTOM_SUBTITLE;
   }
@@ -1507,7 +1510,9 @@
     if (GAS_API_URL) {
       document.getElementById("inputGasUrl").value = GAS_API_URL;
     }
-    if (CUSTOM_SUBTITLE) {
+    if (CUSTOM_TIME) {
+      document.getElementById("inputGroupTitle").value = CUSTOM_TIME;
+    } else if (CUSTOM_SUBTITLE) {
       document.getElementById("inputGroupTitle").value = CUSTOM_SUBTITLE;
     }
     document.getElementById("hostModal").classList.add("open");
@@ -1516,31 +1521,9 @@
   document.getElementById("openHostSetupBtn").addEventListener("click", openHostModal);
   document.getElementById("hostBanner").addEventListener("click", openHostModal);
 
-  let latestTargetUrl = "";
-
-  async function tryShortenUrl(longUrl) {
-    if (!/^https?:\/\//i.test(longUrl) || /^https?:\/\/(localhost|127\.0\.0\.1)/i.test(longUrl)) {
-      return longUrl;
-    }
-    const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), 3500);
-    try {
-      const res = await fetch(`https://is.gd/create.php?format=json&url=${encodeURIComponent(longUrl)}`, {
-        signal: ctrl.signal
-      });
-      if (!res.ok) return longUrl;
-      const data = await res.json();
-      return (data && data.shorturl) ? data.shorturl : longUrl;
-    } catch (_) {
-      return longUrl;
-    } finally {
-      clearTimeout(timer);
-    }
-  }
-
-  document.getElementById("generateLinkBtn").addEventListener("click", async () => {
+  document.getElementById("generateLinkBtn").addEventListener("click", () => {
     const rawGasUrl = document.getElementById("inputGasUrl").value.trim();
-    const rawSubTitle = document.getElementById("inputGroupTitle").value.trim();
+    const rawTime = document.getElementById("inputGroupTitle").value.trim();
 
     if (!isValidGasUrl(rawGasUrl)) {
       showToast("請輸入正確的 Google Apps Script (/exec) 網址！");
@@ -1548,42 +1531,30 @@
       return;
     }
 
-    const genBtn = document.getElementById("generateLinkBtn");
-    genBtn.disabled = true;
-    genBtn.textContent = "縮短連結生成中...";
-
-    try {
-      // 用 href 去掉 ?query/#hash；直接開本機檔案 (file://) 時 origin 會是 "null"，不能用 origin
-      const baseUrl = window.location.href.split(/[?#]/)[0];
-      const params = new URLSearchParams();
-      const gasId = extractGasId(rawGasUrl);
-      if (gasId) {
-        params.set("g", gasId);
-      } else {
-        params.set("api", rawGasUrl);
-      }
-      if (rawSubTitle) {
-        params.set("sub", rawSubTitle);
-      }
-
-      latestTargetUrl = `${baseUrl}?${params.toString()}`;
-      latestGeneratedUrl = await tryShortenUrl(latestTargetUrl);
-
-      document.getElementById("generatedUrlText").textContent = latestGeneratedUrl;
-      document.getElementById("generatedUrlBox").classList.add("visible");
-
-      copyText(latestGeneratedUrl).then(ok =>
-        showToast(ok ? "✅ 專屬開團短網址已複製到剪貼簿！" : "已生成連結，請手動複製下方網址"));
-    } finally {
-      genBtn.disabled = false;
-      genBtn.textContent = "生成並複製專屬開團連結";
+    // 用 href 去掉 ?query/#hash；直接開本機檔案 (file://) 時 origin 會是 "null"，不能用 origin
+    const baseUrl = window.location.href.split(/[?#]/)[0];
+    const gasId = extractGasId(rawGasUrl);
+    const queryParts = [];
+    if (gasId) {
+      queryParts.push(`id=${encodeURIComponent(gasId)}`);
+    } else {
+      queryParts.push(`api=${encodeURIComponent(rawGasUrl)}`);
     }
+    if (rawTime) {
+      queryParts.push(`t=${encodeURIComponent(rawTime).replace(/%3A/gi, ":")}`);
+    }
+
+    latestGeneratedUrl = `${baseUrl}?${queryParts.join("&")}`;
+    document.getElementById("generatedUrlText").textContent = latestGeneratedUrl;
+    document.getElementById("generatedUrlBox").classList.add("visible");
+
+    copyText(latestGeneratedUrl).then(ok =>
+      showToast(ok ? "✅ 專屬開團短網址已複製到剪貼簿！" : "已生成連結，請手動複製下方網址"));
   });
 
   document.getElementById("openGeneratedLinkBtn").addEventListener("click", () => {
-    const dest = latestTargetUrl || latestGeneratedUrl;
-    if (dest) {
-      window.location.href = dest;
+    if (latestGeneratedUrl) {
+      window.location.href = latestGeneratedUrl;
     }
   });
 
