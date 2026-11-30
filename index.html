@@ -942,7 +942,7 @@
   <!-- 頂部問候區塊 -->
   <header class="header">
     <div>
-      <p class="greeting-sub" id="groupSubTitle">今日團購便當 · 11:00 截單</p>
+      <p class="greeting-sub" id="groupSubTitle" style="display:none;"></p>
       <h1 class="greeting-title" id="groupMainTitle">今天想吃哪一款？</h1>
     </div>
     <div class="header-actions">
@@ -1164,12 +1164,14 @@
   }
   const CUSTOM_TIME = (urlParams.get("t") || "").trim();
   const CUSTOM_SUBTITLE = CUSTOM_TIME
-    ? `今日團購便當 · ${CUSTOM_TIME} 截單`
+    ? `${CUSTOM_TIME} 截單`
     : (urlParams.get("sub") || "").trim();
 
-  // 若網址有自訂截止時間 (?t=) 或舊版標語 (?sub=)，套用到頂部副標題
+  // 若網址有自訂截止時間 (?t=) 或舊版標語 (?sub=)，顯示並套用到頂部副標題
   if (CUSTOM_SUBTITLE) {
-    document.getElementById("groupSubTitle").textContent = CUSTOM_SUBTITLE;
+    const subEl = document.getElementById("groupSubTitle");
+    subEl.textContent = CUSTOM_SUBTITLE;
+    subEl.style.display = "block";
   }
 
   // 若未帶 ?api= 參數，顯示「我是發起人」設定引導橫幅
