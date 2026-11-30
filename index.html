@@ -1163,9 +1163,7 @@
     return ok;
   }
   const CUSTOM_TIME = (urlParams.get("t") || "").trim();
-  const CUSTOM_SUBTITLE = CUSTOM_TIME
-    ? `${CUSTOM_TIME} 截單`
-    : (urlParams.get("sub") || "").trim();
+  const CUSTOM_SUBTITLE = CUSTOM_TIME || (urlParams.get("sub") || "").trim();
 
   // 若網址有自訂截止時間 (?t=) 或舊版標語 (?sub=)，顯示並套用到頂部副標題
   if (CUSTOM_SUBTITLE) {
